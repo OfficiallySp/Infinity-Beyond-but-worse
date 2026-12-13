@@ -707,12 +707,29 @@ namespace BeyondAgent.Util
 
         // --- tick ---
 
+        // Tick() is called every frame but only does a pass this often. A pass
+        // scans every monster in the map and allocates as it goes, and nothing
+        // it decides needs frame resolution: walking runs on the game's own
+        // walkTo and fighting on autoskills, both of which carry on between
+        // passes. Each pass still makes all of its checks before it acts, so
+        // the runner behaves as it already did with the game at 20 fps.
+        // Measured in real time so it doesn't depend on Time.timeScale.
+        public float TickIntervalSec = 0.05f;
+        private float _nextTickAt;
+
         public void Tick()
         {
             if (!IsRunning || IsPaused)
             {
                 return;
             }
+
+            float now = Time.realtimeSinceStartup;
+            if (now < _nextTickAt)
+            {
+                return;
+            }
+            _nextTickAt = now + TickIntervalSec;
 
             // Live goal counts for the launcher ("Candy Corn 340/1500").
             if (Time.time - _lastProgressPush > ProgressPushSec)
